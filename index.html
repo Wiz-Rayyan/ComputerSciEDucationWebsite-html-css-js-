@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DFA/NFA Automata Visualizer from re</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            height: fit-content;
+        }
+
+        .visualization-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-height: 600px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #fff;
+            font-size: 1.1rem;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .form-group input::placeholder, .form-group textarea::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .automata-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .automata-section {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .automata-section h3 {
+            margin-bottom: 15px;
+            color: #4ecdc4;
+            font-size: 1.5rem;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        #dfaCanvas, #nfaCanvas {
+            display: block;
+            width: 100%;
+        }
+
+        .transition-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .transition-table th, .transition-table td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .transition-table th {
+            background: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+        }
+
+        .test-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-top: 20px;
+        }
+
+        .test-input {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .test-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1rem;
+        }
+
+        .result {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: 600;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .result.accepted {
+            background: rgba(76, 175, 80, 0.3);
+            border: 2px solid #4caf50;
+        }
+
+        .result.rejected {
+            background: rgba(244, 67, 54, 0.3);
+            border: 2px solid #f44336;
+        }
+
+        .examples {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .examples h4 {
+            color: #4ecdc4;
+            margin-bottom: 10px;
+        }
+
+        .examples ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .examples li {
+            padding: 5px 0;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .active-state {
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        .language-presets {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .preset-btn {
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .preset-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 DFA/NFA Visualizer</h1>
+            <p>Interactive Finite Automata Constructor & Simulator</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-panel">
+                <h2>Language Definition</h2>
+                
+                <div class="form-group">
+                    <label for="sigma">Alphabet (Σ):</label>
+                    <input type="text" id="sigma" placeholder="e.g., a,b or 0,1" value="a,b">
+                </div>
+
+                <div class="form-group">
+                    <label for="languageType">Language Type:</label>
+                    <select id="languageType">
+                        <option value="regex">Regular Expression</option>
+                        <option value="description">Language Description</option>
+                        <option value="examples">Examples & Pattern</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="languageInput">Language Definition:</label>
+                    <textarea id="languageInput" rows="4" placeholder="Enter regular expression, description, or examples...">a*b+</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Quick Presets:</label>
+                    <div class="language-presets">
+                        <button class="preset-btn" onclick="loadPreset('a*b+', 'a,b')">a*b+ (a* followed by b+)</button>
+                        <button class="preset-btn" onclick="loadPreset('(a|b)*abb', 'a,b')">Ends with 'abb'</button>
+                        <button class="preset-btn" onclick="loadPreset('(01|10)*', '0,1')">Even parity</button>
+                        <button class="preset-btn" onclick="loadPreset('0*1*', '0,1')">0*1* pattern</button>
+                    </div>
+                </div>
+
+                <div class="examples">
+                    <h4>Input Examples:</h4>
+                    <ul>
+                        <li><strong>Regex:</strong> a*b+, (a|b)*abb, 0*1*</li>
+                        <li><strong>Description:</strong> "strings ending with 'ab'"</li>
+                        <li><strong>Examples:</strong> "ab, aab, abb" (accepted)</li>
+                    </ul>
+                </div>
+
+                <button class="btn" onclick="generateAutomata()">🚀 Generate Automata</button>
+                <button class="btn btn-secondary" onclick="clearAll()">🔄 Clear All</button>
+            </div>
+
+            <div class="visualization-panel">
+                <div class="automata-container">
+                    <div class="automata-section">
+                        <h3>DFA (Deterministic Finite Automaton)</h3>
+                        <div class="canvas-container">
+                            <canvas id="dfaCanvas" width="600" height="300"></canvas>
+                        </div>
+                        <table class="transition-table" id="dfaTable">
+                            <thead>
+                                <tr>
+                                    <th>State</th>
+                                    <th colspan="2">Transitions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="automata-section">
+                        <h3>NFA (Non-deterministic Finite Automaton)</h3>
+                        <div class="canvas-container">
+                            <canvas id="nfaCanvas" width="600" height="300"></canvas>
+                        </div>
+                        <table class="transition-table" id="nfaTable">
+                            <thead>
+                                <tr>
+                                    <th>State</th>
+                                    <th colspan="3">Transitions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test Strings</h2>
+            <div class="test-input">
+                <input type="text" id="testString" placeholder="Enter string to test...">
+                <button class="btn" onclick="testString()">Test String</button>
+                <button class="btn btn-secondary" onclick="animateTest()">Animate Test</button>
+            </div>
+            <div id="testResult"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentDFA = null;
+        let currentNFA = null;
+
+        function loadPreset(language, alphabet) {
+            document.getElementById('languageInput').value = language;
+            document.getElementById('sigma').value = alphabet;
+            document.getElementById('languageType').value = 'regex';
+        }
+
+        function parseAlphabet(alphabetStr) {
+            return alphabetStr.split(',').map(s => s.trim()).filter(s => s.length > 0);
+        }
+
+        function generateAutomata() {
+            const sigma = parseAlphabet(document.getElementById('sigma').value);
+            const languageInput = document.getElementById('languageInput').value.trim();
+            const languageType = document.getElementById('languageType').value;
+
+            if (!languageInput || sigma.length === 0) {
+                alert('Please provide both alphabet and language definition');
+                return;
+            }
+
+            try {
+                // Generate NFA first (usually simpler)
+                currentNFA = generateNFA(languageInput, sigma, languageType);
+                // Convert NFA to DFA
+                currentDFA = nfaToDFA(currentNFA, sigma);
+                
+                // Visualize both
+                drawAutomaton(currentDFA, 'dfaCanvas');
+                drawAutomaton(currentNFA, 'nfaCanvas');
+                
+                // Generate tables
+                generateTransitionTable(currentDFA, 'dfaTable', sigma);
+                generateTransitionTable(currentNFA, 'nfaTable', sigma);
+
+            } catch (error) {
+                alert('Error generating automata: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        function generateNFA(languageInput, sigma, languageType) {
+            if (languageType === 'regex') {
+                return regexToNFA(languageInput, sigma);
+            } else if (languageType === 'description') {
+                return descriptionToNFA(languageInput, sigma);
+            } else {
+                return examplesPatternToNFA(languageInput, sigma);
+            }
+        }
+
+        function regexToNFA(regex, sigma) {
+            // Thompson's construction for regex to NFA
+            return thompsonConstruction(regex, sigma);
+        }
+
+        function thompsonConstruction(regex, sigma) {
+            let stateCounter = 0;
+            
+            function createState() {
+                return `q${stateCounter++}`;
+            }
+
+            function parseBasic(char) {
+                if (char === 'ε' || char === '') {
+                    const start = createState();
+                    const end = createState();
+                    return {
+                        start: start,
+                        end: end,
+                        states: [start, end],
+                        transitions: {
+                            [start]: { 'ε': [end] }
+                        },
+                        acceptStates: [end]
+                    };
+                }
+                
+                const start = createState();
+                const end = createState();
+                return {
+                    start: start,
+                    end: end,
+                    states: [start, end],
+                    transitions: {
+                        [start]: { [char]: [end] },
+                        [end]: {}
+                    },
+                    acceptStates: [end]
+                };
+            }
+
+            function concatenate(nfa1, nfa2) {
+                const transitions = { ...nfa1.transitions, ...nfa2.transitions };
+                // Connect nfa1's end to nfa2's start with epsilon
+                if (!transitions[nfa1.end]) transitions[nfa1.end] = {};
+                if (!transitions[nfa1.end]['ε']) transitions[nfa1.end]['ε'] = [];
+                transitions[nfa1.end]['ε'].push(nfa2.start);
+
+                return {
+                    start: nfa1.start,
+                    end: nfa2.end,
+                    states: [...nfa1.states, ...nfa2.states],
+                    transitions: transitions,
+                    acceptStates: nfa2.acceptStates
+                };
+            }
+
+            function union(nfa1, nfa2) {
+                const start = createState();
+                const end = createState();
+                const transitions = { ...nfa1.transitions, ...nfa2.transitions };
+                
+                transitions[start] = { 'ε': [nfa1.start, nfa2.start] };
+                transitions[end] = {};
+                
+                // Connect both NFAs' ends to new end
+                if (!transitions[nfa1.end]) transitions[nfa1.end] = {};
+                if (!transitions[nfa1.end]['ε']) transitions[nfa1.end]['ε'] = [];
+                transitions[nfa1.end]['ε'].push(end);
+                
+                if (!transitions[nfa2.end]) transitions[nfa2.end] = {};
+                if (!transitions[nfa2.end]['ε']) transitions[nfa2.end]['ε'] = [];
+                transitions[nfa2.end]['ε'].push(end);
+
+                return {
+                    start: start,
+                    end: end,
+                    states: [start, end, ...nfa1.states, ...nfa2.states],
+                    transitions: transitions,
+                    acceptStates: [end]
+                };
+            }
+
+            function kleeneStar(nfa) {
+                const start = createState();
+                const end = createState();
+                const transitions = { ...nfa.transitions };
+                
+                transitions[start] = { 'ε': [nfa.start, end] };
+                transitions[end] = {};
+                
+                if (!transitions[nfa.end]) transitions[nfa.end] = {};
+                if (!transitions[nfa.end]['ε']) transitions[nfa.end]['ε'] = [];
+                transitions[nfa.end]['ε'].push(nfa.start, end);
+
+                return {
+                    start: start,
+                    end: end,
+                    states: [start, end, ...nfa.states],
+                    transitions: transitions,
+                    acceptStates: [end]
+                };
+            }
+
+            // Simple regex parser for common patterns
+            if (regex === 'a*b+') {
+                const aStar = kleeneStar(parseBasic('a'));
+                const bPlus = concatenate(parseBasic('b'), kleeneStar(parseBasic('b')));
+                return concatenate(aStar, bPlus);
+            } else if (regex === '(a|b)*abb') {
+                const aOrB = union(parseBasic('a'), parseBasic('b'));
+                const aOrBStar = kleeneStar(aOrB);
+                const abb = concatenate(concatenate(parseBasic('a'), parseBasic('b')), parseBasic('b'));
+                return concatenate(aOrBStar, abb);
+            } else if (regex === '0*1*') {
+                const zeroStar = kleeneStar(parseBasic('0'));
+                const oneStar = kleeneStar(parseBasic('1'));
+                return concatenate(zeroStar, oneStar);
+            } else if (regex === '(01|10)*') {
+                const zero_one = concatenate(parseBasic('0'), parseBasic('1'));
+                const one_zero = concatenate(parseBasic('1'), parseBasic('0'));
+                const union_nfa = union(zero_one, one_zero);
+                return kleeneStar(union_nfa);
+            }
+            
+            // Default: treat as simple concatenation
+            let result = parseBasic('ε');
+            for (let char of regex) {
+                if (sigma.includes(char)) {
+                    result = concatenate(result, parseBasic(char));
+                }
+            }
+            return result;
+        }
+
+        function descriptionToNFA(description, sigma) {
+            // Parse common descriptions
+            description = description.toLowerCase();
+            
+            if (description.includes('ending with') || description.includes('ends with')) {
+                const suffix = description.match(/'([^']+)'|"([^"]+)"/);
+                if (suffix) {
+                    const pattern = suffix[1] || suffix[2];
+                    return buildSuffixNFA(pattern, sigma);
+                }
+            }
+            
+            // Default: accept all strings
+            return buildAcceptAllNFA(sigma);
+        }
+
+        function buildSuffixNFA(suffix, sigma) {
+            let stateCounter = 0;
+            const states = [];
+            const transitions = {};
+            
+            // Create states for the suffix pattern
+            for (let i = 0; i <= suffix.length; i++) {
+                states.push(`q${i}`);
+                transitions[`q${i}`] = {};
+            }
+            
+            // Build transitions for the suffix
+            for (let i = 0; i < suffix.length; i++) {
+                transitions[`q${i}`][suffix[i]] = [`q${i+1}`];
+            }
+            
+            // Add self-loops and failure transitions
+            for (let i = 0; i < suffix.length; i++) {
+                for (let char of sigma) {
+                    if (!transitions[`q${i}`][char]) {
+                        // Find the longest proper prefix that is also a suffix
+                        let nextState = 0;
+                        for (let j = 1; j <= i; j++) {
+                            if (suffix.substring(0, j) === suffix.substring(i - j + 1, i + 1) + char) {
+                                nextState = j;
+                            }
+                        }
+                        if (suffix[nextState] === char) nextState++;
+                        transitions[`q${i}`][char] = [`q${nextState}`];
+                    }
+                }
+            }
+            
+            // Final state self-loops
+            for (let char of sigma) {
+                let nextState = 0;
+                for (let j = 1; j < suffix.length; j++) {
+                    if (suffix.substring(0, j) === suffix.substring(suffix.length - j) + char) {
+                        nextState = j;
+                    }
+                }
+                if (suffix[nextState] === char) nextState++;
+                transitions[`q${suffix.length}`][char] = [`q${nextState}`];
+            }
+
+            return {
+                start: 'q0',
+                states: states,
+                transitions: transitions,
+                acceptStates: [`q${suffix.length}`]
+            };
+        }
+
+        function buildAcceptAllNFA(sigma) {
+            const transitions = { 'q0': {} };
+            for (let char of sigma) {
+                transitions['q0'][char] = ['q0'];
+            }
+            
+            return {
+                start: 'q0',
+                states: ['q0'],
+                transitions: transitions,
+                acceptStates: ['q0']
+            };
+        }
+
+        function examplesPatternToNFA(examples, sigma) {
+            // Simple implementation: build NFA that accepts given examples
+            const accepted = examples.split(',').map(s => s.trim()).filter(s => s.length > 0);
+            return buildTrieNFA(accepted, sigma);
+        }
+
+        function buildTrieNFA(strings, sigma) {
+            let stateCounter = 0;
+            const root = `q${stateCounter++}`;
+            const states = [root];
+            const transitions = { [root]: {} };
+            const acceptStates = [];
+            
+            if (strings.includes('')) {
+                acceptStates.push(root);
+            }
+
+            function addString(str) {
+                let currentState = root;
+                
+                for (let i = 0; i < str.length; i++) {
+                    const char = str[i];
+                    
+                    if (!transitions[currentState][char]) {
+                        const newState = `q${stateCounter++}`;
+                        states.push(newState);
+                        transitions[currentState][char] = [newState];
+                        transitions[newState] = {};
+                        currentState = newState;
+                    } else {
+                        currentState = transitions[currentState][char][0];
+                    }
+                }
+                
+                if (!acceptStates.includes(currentState)) {
+                    acceptStates.push(currentState);
+                }
+            }
+
+            for (let str of strings) {
+                addString(str);
+            }
+
+            return {
+                start: root,
+                states: states,
+                transitions: transitions,
+                acceptStates: acceptStates
+            };
+        }
+
+        function nfaToDFA(nfa, sigma) {
+            const dfaStates = [];
+            const dfaTransitions = {};
+            const dfaAcceptStates = [];
+            const stateMap = new Map();
+            const queue = [];
+            
+            function epsilonClosure(states) {
+                const closure = new Set(states);
+                const stack = [...states];
+                
+                while (stack.length > 0) {
+                    const state = stack.pop();
+                    if (nfa.transitions[state] && nfa.transitions[state]['ε']) {
+                        for (let epsilonState of nfa.transitions[state]['ε']) {
+                            if (!closure.has(epsilonState)) {
+                                closure.add(epsilonState);
+                                stack.push(epsilonState);
+                            }
+                        }
+                    }
+                }
+                
+                return Array.from(closure).sort();
+            }
+            
+            function stateSetToString(stateSet) {
+                return stateSet.join(',');
+            }
+            
+            // Start with epsilon closure of NFA start state
+            const startClosure = epsilonClosure([nfa.start]);
+            const startStateStr = stateSetToString(startClosure);
+            
+            dfaStates.push(startStateStr);
+            stateMap.set(startStateStr, startClosure);
+            queue.push(startStateStr);
+            dfaTransitions[startStateStr] = {};
+            
+            // Check if start state is accepting
+            if (startClosure.some(state => nfa.acceptStates.includes(state))) {
+                dfaAcceptStates.push(startStateStr);
+            }
+            
+            while (queue.length > 0) {
+                const currentDFAState = queue.shift();
+                const currentNFAStates = stateMap.get(currentDFAState);
+                
+                for (let symbol of sigma) {
+                    const nextStates = new Set();
+                    
+                    for (let nfaState of currentNFAStates) {
+                        if (nfa.transitions[nfaState] && nfa.transitions[nfaState][symbol]) {
+                            for (let nextState of nfa.transitions[nfaState][symbol]) {
+                                nextStates.add(nextState);
+                            }
+                        }
+                    }
+                    
+                    if (nextStates.size > 0) {
+                        const nextClosure = epsilonClosure(Array.from(nextStates));
+                        const nextStateStr = stateSetToString(nextClosure);
+                        
+                        dfaTransitions[currentDFAState][symbol] = nextStateStr;
+                        
+                        if (!stateMap.has(nextStateStr)) {
+                            dfaStates.push(nextStateStr);
+                            stateMap.set(nextStateStr, nextClosure);
+                            queue.push(nextStateStr);
+                            dfaTransitions[nextStateStr] = {};
+                            
+                            if (nextClosure.some(state => nfa.acceptStates.includes(state))) {
+                                dfaAcceptStates.push(nextStateStr);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return {
+                start: startStateStr,
+                states: dfaStates,
+                transitions: dfaTransitions,
+                acceptStates: dfaAcceptStates
+            };
+        }
+
+        function drawAutomaton(automaton, canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const states = automaton.states;
+            const statePositions = {};
+            const radius = 25;
+            
+            // Calculate positions for states
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const arrangementRadius = Math.min(canvas.width, canvas.height) / 3;
+            
+            if (states.length === 1) {
+                statePositions[states[0]] = { x: centerX, y: centerY };
+            } else {
+                states.forEach((state, index) => {
+                    const angle = (2 * Math.PI * index) / states.length;
+                    statePositions[state] = {
+                        x: centerX + arrangementRadius * Math.cos(angle),
+                        y: centerY + arrangementRadius * Math.sin(angle)
+                    };
+                });
+            }
+            
+            // Draw transitions
+            ctx.strokeStyle = '#333';
+            ctx.fillStyle = '#333';
+            ctx.lineWidth = 2;
+            
+            for (let fromState of states) {
+                if (automaton.transitions[fromState]) {
+                    for (let [symbol, toStates] of Object.entries(automaton.transitions[fromState])) {
+                        if (symbol === 'ε' && canvasId === 'dfaCanvas') continue; // Skip epsilon for DFA
+                        
+                        for (let toState of (Array.isArray(toStates) ? toStates : [toStates])) {
+                            if (fromState === toState) {
+                                // Self-loop
+                                const pos = statePositions[fromState];
+                                ctx.beginPath();
+                                ctx.arc(pos.x, pos.y - radius - 15, 15, 0, 2 * Math.PI);
+                                ctx.stroke();
+                                
+                                // Arrow for self-loop
+                                ctx.beginPath();
+                                ctx.moveTo(pos.x + 10, pos.y - radius - 15);
+                                ctx.lineTo(pos.x + 5, pos.y - radius - 20);
+                                ctx.lineTo(pos.x + 15, pos.y - radius - 20);
+                                ctx.closePath();
+                                ctx.fill();
+                                
+                                // Label
+                                ctx.fillText(symbol, pos.x - 5, pos.y - radius - 35);
+                            } else {
+                                // Regular transition
+                                const fromPos = statePositions[fromState];
+                                const toPos = statePositions[toState];
+                                
+                                // Calculate arrow position
+                                const dx = toPos.x - fromPos.x;
+                                const dy = toPos.y - fromPos.y;
+                                const distance = Math.sqrt(dx * dx + dy * dy);
+                                const unitX = dx / distance;
+                                const unitY = dy / distance;
+                                
+                                const startX = fromPos.x + radius * unitX;
+                                const startY = fromPos.y + radius * unitY;
+                                const endX = toPos.x - radius * unitX;
+                                const endY = toPos.y - radius * unitY;
+                                
+                                // Draw line
+                                ctx.beginPath();
+                                ctx.moveTo(startX, startY);
+                                ctx.lineTo(endX, endY);
+                                ctx.stroke();
+                                
+                                // Draw arrowhead
+                                const arrowLength = 10;
+                                const arrowAngle = Math.PI / 6;
+                                
+                                ctx.beginPath();
+                                ctx.moveTo(endX, endY);
+                                ctx.lineTo(
+                                    endX - arrowLength * Math.cos(Math.atan2(dy, dx) - arrowAngle),
+                                    endY - arrowLength * Math.sin(Math.atan2(dy, dx) - arrowAngle)
+                                );
+                                ctx.moveTo(endX, endY);
+                                ctx.lineTo(
+                                    endX - arrowLength * Math.cos(Math.atan2(dy, dx) + arrowAngle),
+                                    endY - arrowLength * Math.sin(Math.atan2(dy, dx) + arrowAngle)
+                                );
+                                ctx.stroke();
+                                
+                                // Label
+                                const midX = (startX + endX) / 2;
+                                const midY = (startY + endY) / 2;
+                                ctx.fillText(symbol, midX, midY - 5);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Draw states
+            states.forEach(state => {
+                const pos = statePositions[state];
+                
+                // State circle
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = automaton.acceptStates.includes(state) ? '#4ecdc4' : '#ffffff';
+                ctx.fill();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Double circle for accept states
+                if (automaton.acceptStates.includes(state)) {
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, radius - 5, 0, 2 * Math.PI);
+                    ctx.stroke();
+                }
+                
+                // State label
+                ctx.fillStyle = '#333';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const displayState = state.length > 10 ? state.substring(0, 8) + '...' : state;
+                ctx.fillText(displayState, pos.x, pos.y);
+            });
+            
+            // Mark start state
+            const startPos = statePositions[automaton.start];
+            ctx.beginPath();
+            ctx.moveTo(startPos.x - radius - 20, startPos.y);
+            ctx.lineTo(startPos.x - radius, startPos.y);
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Start arrow
+            ctx.beginPath();
+            ctx.moveTo(startPos.x - radius, startPos.y);
+            ctx.lineTo(startPos.x - radius - 8, startPos.y - 5);
+            ctx.lineTo(startPos.x - radius - 8, startPos.y + 5);
+            ctx.closePath();
+            ctx.fillStyle = '#ff6b6b';
+            ctx.fill();
+        }
+
+        function generateTransitionTable(automaton, tableId, sigma) {
+            const table = document.getElementById(tableId);
+            const tbody = table.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            // Update header
+            const thead = table.querySelector('thead tr');
+            thead.innerHTML = '<th>State</th>';
+            sigma.forEach(symbol => {
+                thead.innerHTML += `<th>${symbol}</th>`;
+            });
+            if (tableId === 'nfaTable') {
+                thead.innerHTML += '<th>ε</th>';
+            }
+            
+            // Add rows
+            automaton.states.forEach(state => {
+                const row = tbody.insertRow();
+                const stateCell = row.insertCell();
+                
+                // Mark accept states and start state
+                let stateDisplay = state.length > 15 ? state.substring(0, 12) + '...' : state;
+                if (automaton.acceptStates.includes(state)) {
+                    stateDisplay = '(' + stateDisplay + ')';
+                }
+                if (state === automaton.start) {
+                    stateDisplay = '→' + stateDisplay;
+                }
+                
+                stateCell.textContent = stateDisplay;
+                stateCell.style.fontWeight = 'bold';
+                
+                sigma.forEach(symbol => {
+                    const cell = row.insertCell();
+                    if (automaton.transitions[state] && automaton.transitions[state][symbol]) {
+                        const transitions = automaton.transitions[state][symbol];
+                        cell.textContent = Array.isArray(transitions) ? transitions.join(', ') : transitions;
+                    } else {
+                        cell.textContent = '-';
+                    }
+                });
+                
+                if (tableId === 'nfaTable') {
+                    const epsilonCell = row.insertCell();
+                    if (automaton.transitions[state] && automaton.transitions[state]['ε']) {
+                        epsilonCell.textContent = automaton.transitions[state]['ε'].join(', ');
+                    } else {
+                        epsilonCell.textContent = '-';
+                    }
+                }
+            });
+        }
+
+        function testString() {
+            const testStr = document.getElementById('testString').value;
+            const resultDiv = document.getElementById('testResult');
+            
+            if (!currentDFA) {
+                resultDiv.innerHTML = '<div class="result rejected">Please generate automata first</div>';
+                return;
+            }
+            
+            const dfaResult = simulateDFA(currentDFA, testStr);
+            const nfaResult = simulateNFA(currentNFA, testStr);
+            
+            resultDiv.innerHTML = `
+                <div class="result ${dfaResult ? 'accepted' : 'rejected'}">
+                    DFA: String "${testStr}" is ${dfaResult ? 'ACCEPTED' : 'REJECTED'}
+                </div>
+                <div class="result ${nfaResult ? 'accepted' : 'rejected'}">
+                    NFA: String "${testStr}" is ${nfaResult ? 'ACCEPTED' : 'REJECTED'}
+                </div>
+            `;
+        }
+
+        function simulateDFA(dfa, string) {
+            let currentState = dfa.start;
+            
+            for (let char of string) {
+                if (dfa.transitions[currentState] && dfa.transitions[currentState][char]) {
+                    currentState = dfa.transitions[currentState][char];
+                } else {
+                    return false; // No transition, reject
+                }
+            }
+            
+            return dfa.acceptStates.includes(currentState);
+        }
+
+        function simulateNFA(nfa, string) {
+            function epsilonClosure(states) {
+                const closure = new Set(states);
+                const stack = [...states];
+                
+                while (stack.length > 0) {
+                    const state = stack.pop();
+                    if (nfa.transitions[state] && nfa.transitions[state]['ε']) {
+                        for (let epsilonState of nfa.transitions[state]['ε']) {
+                            if (!closure.has(epsilonState)) {
+                                closure.add(epsilonState);
+                                stack.push(epsilonState);
+                            }
+                        }
+                    }
+                }
+                
+                return Array.from(closure);
+            }
+            
+            let currentStates = epsilonClosure([nfa.start]);
+            
+            for (let char of string) {
+                const nextStates = new Set();
+                
+                for (let state of currentStates) {
+                    if (nfa.transitions[state] && nfa.transitions[state][char]) {
+                        for (let nextState of nfa.transitions[state][char]) {
+                            nextStates.add(nextState);
+                        }
+                    }
+                }
+                
+                if (nextStates.size === 0) {
+                    return false; // No transitions, reject
+                }
+                
+                currentStates = epsilonClosure(Array.from(nextStates));
+            }
+            
+            return currentStates.some(state => nfa.acceptStates.includes(state));
+        }
+
+        function animateTest() {
+            const testStr = document.getElementById('testString').value;
+            
+            if (!currentDFA || !currentNFA) {
+                alert('Please generate automata first');
+                return;
+            }
+            
+            animateStringTest(currentDFA, 'dfaCanvas', testStr);
+            setTimeout(() => {
+                animateStringTest(currentNFA, 'nfaCanvas', testStr);
+            }, 100);
+        }
+
+        function animateStringTest(automaton, canvasId, testString) {
+            let currentState = automaton.start;
+            let charIndex = 0;
+            
+            function highlightState(state) {
+                // Redraw automaton
+                drawAutomaton(automaton, canvasId);
+                
+                // Highlight current state
+                const canvas = document.getElementById(canvasId);
+                const ctx = canvas.getContext('2d');
+                
+                // Find state position (simplified)
+                const states = automaton.states;
+                const stateIndex = states.indexOf(state);
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const arrangementRadius = Math.min(canvas.width, canvas.height) / 3;
+                
+                let x, y;
+                if (states.length === 1) {
+                    x = centerX;
+                    y = centerY;
+                } else {
+                    const angle = (2 * Math.PI * stateIndex) / states.length;
+                    x = centerX + arrangementRadius * Math.cos(angle);
+                    y = centerY + arrangementRadius * Math.sin(angle);
+                }
+                
+                // Highlight with pulsing effect
+                ctx.beginPath();
+                ctx.arc(x, y, 30, 0, 2 * Math.PI);
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+            
+            function step() {
+                if (charIndex >= testString.length) {
+                    // Test complete
+                    const isAccepted = automaton.acceptStates.includes(currentState);
+                    setTimeout(() => {
+                        const resultDiv = document.getElementById('testResult');
+                        const existingResult = resultDiv.innerHTML;
+                        resultDiv.innerHTML = existingResult + `
+                            <div class="result ${isAccepted ? 'accepted' : 'rejected'}">
+                                Animation complete: "${testString}" is ${isAccepted ? 'ACCEPTED' : 'REJECTED'}
+                            </div>
+                        `;
+                    }, 500);
+                    return;
+                }
+                
+                highlightState(currentState);
+                
+                const char = testString[charIndex];
+                if (automaton.transitions[currentState] && automaton.transitions[currentState][char]) {
+                    const nextState = Array.isArray(automaton.transitions[currentState][char]) 
+                        ? automaton.transitions[currentState][char][0] 
+                        : automaton.transitions[currentState][char];
+                    currentState = nextState;
+                    charIndex++;
+                    
+                    setTimeout(step, 800);
+                } else {
+                    // No transition, animation stops
+                    setTimeout(() => {
+                        const resultDiv = document.getElementById('testResult');
+                        resultDiv.innerHTML += `
+                            <div class="result rejected">
+                                Animation stopped: No transition for '${char}' from ${currentState}
+                            </div>
+                        `;
+                    }, 500);
+                }
+            }
+            
+            step();
+        }
+
+        function clearAll() {
+            document.getElementById('sigma').value = '';
+            document.getElementById('languageInput').value = '';
+            document.getElementById('testString').value = '';
+            document.getElementById('testResult').innerHTML = '';
+            
+            // Clear canvases
+            const dfaCanvas = document.getElementById('dfaCanvas');
+            const nfaCanvas = document.getElementById('nfaCanvas');
+            dfaCanvas.getContext('2d').clearRect(0, 0, dfaCanvas.width, dfaCanvas.height);
+            nfaCanvas.getContext('2d').clearRect(0, 0, nfaCanvas.width, nfaCanvas.height);
+            
+            // Clear tables
+            document.getElementById('dfaTable').querySelector('tbody').innerHTML = '';
+            document.getElementById('nfaTable').querySelector('tbody').innerHTML = '';
+            
+            currentDFA = null;
+            currentNFA = null;
+        }
+
+        // Initialize with default example
+        window.addEventListener('load', () => {
+            loadPreset('a*b+', 'a,b');
+        });
+    </script>
+</body>
+</html>
